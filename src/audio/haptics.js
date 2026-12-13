@@ -1,8 +1,14 @@
 let hapticsEnabled = true;
 
+function canVibrate() {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return false;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
+  return true;
+}
+
 export function setHapticsEnabled(enabled) {
   hapticsEnabled = Boolean(enabled);
-  if (!hapticsEnabled && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+  if (!hapticsEnabled && canVibrate()) {
     try {
       navigator.vibrate(0);
     } catch {
@@ -16,13 +22,11 @@ export function isHapticsEnabled() {
 }
 
 function pulse(pattern) {
-  if (!hapticsEnabled) return;
-  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-    try {
-      navigator.vibrate(pattern);
-    } catch {
-      // Ignore platforms that disallow vibrate without gesture
-    }
+  if (!hapticsEnabled || !canVibrate()) return;
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    // Ignore platforms that disallow vibrate without gesture
   }
 }
 
