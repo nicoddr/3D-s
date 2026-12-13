@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#F7F9FC" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>Studio Dice — Interactive 3D Emoticon Die</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!--INLINE_STYLE-->
+  </head>
+  <body>
+    <main class="stage" aria-label="3D Studio Dice">
+      <canvas id="dice-canvas" aria-label="Interactive 3D Die Canvas"></canvas>
+
+      <!-- Top Floating HUD -->
+      <header class="hud-top">
+        <div class="hud-spacer" aria-hidden="true"></div>
+
+        <div id="result-pill" class="glass-surface result-pill" role="status" aria-live="polite">
+          <img id="result-thumb" class="result-thumb" alt="" />
+          <div class="result-copy">
+            <span id="result-kicker" class="result-kicker">Ready</span>
+            <span id="result-label" class="result-label">Face 6</span>
+          </div>
+        </div>
+
+        <button
+          id="mute-btn"
+          type="button"
+          class="glass-surface glass-icon-btn"
+          aria-label="Mute sound"
+          aria-pressed="false"
+          title="Mute sound (M)"
+        >
+          <svg id="mute-icon-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6" />
+          </svg>
+          <svg id="mute-icon-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- Bottom Floating Glass Dock -->
+      <div class="hud-bottom">
+        <div class="dock-left-spacer" aria-hidden="true"></div>
+
+        <button
+          id="roll-btn"
+          type="button"
+          class="glass-roll-btn"
+          title="Roll die (Space)"
+          aria-label="Roll die"
+        >
+          <svg class="roll-die-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+            <path
+              d="M12 2.6L20 7.2v9.6L12 21.4L4 16.8V7.2L12 2.6z"
+              fill="currentColor"
+              fill-opacity="0.16"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+            />
+            <path d="M4 7.2L12 11.8l8-4.6M12 11.8v9.6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+            <circle cx="12" cy="7.2" r="1.15" fill="currentColor" />
+            <circle cx="8" cy="12.6" r="1.05" fill="currentColor" />
+            <circle cx="16" cy="14.9" r="1.05" fill="currentColor" />
+          </svg>
+          <span>Roll</span>
+        </button>
+
+        <div class="dock-actions">
+          <button
+            id="quick-mode-btn"
+            type="button"
+            class="glass-surface glass-pill-toggle"
+            title="Switch between Single Emoticon and Pip Layout"
+            aria-label="Switch display mode"
+          >
+            <span id="quick-mode-icon" class="quick-mode-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" />
+                <circle cx="8.5" cy="8.5" r="1.25" fill="currentColor" stroke="none" />
+                <circle cx="15.5" cy="15.5" r="1.25" fill="currentColor" stroke="none" />
+                <circle cx="12" cy="12" r="1.25" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <span id="quick-mode-label" class="quick-mode-label">Single</span>
+          </button>
+
+          <button
+            id="choose-die-btn"
+            type="button"
+            class="glass-surface glass-choose-btn"
+            aria-expanded="false"
+            aria-controls="customizer-drawer"
+            title="Customize die material and emoticons"
+          >
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            <span class="choose-die-text">Choose Die</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Floating Glass Customizer Drawer (Right Panel on Desktop, Bottom Sheet on Mobile) -->
+      <aside
+        id="customizer-drawer"
+        class="glass-surface customizer-drawer"
+        aria-label="Choose Die Customization"
+        aria-hidden="true"
+      >
+        <div class="drawer-grabber" aria-hidden="true"></div>
+        <div class="drawer-header">
+          <div>
+            <h2 class="drawer-title">Choose Die</h2>
+            <p class="drawer-subtitle">Material finish &amp; custom emoticons</p>
+          </div>
+          <button
+            id="close-drawer-btn"
+            type="button"
+            class="drawer-close-btn"
+            aria-label="Close customization panel"
+            title="Close (Esc)"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <!-- Section 1: Material Finish -->
+          <section class="drawer-section">
+            <div class="section-header">
+              <span class="section-label">Finish</span>
+              <span id="active-preset-name" class="section-value">Porcelain White</span>
+            </div>
+            <div id="preset-list" class="preset-grid" role="radiogroup" aria-label="Die material finish"></div>
+          </section>
+
+          <!-- Section 2: Display Mode Segmented Control -->
+          <section class="drawer-section">
+            <div class="section-header">
+              <span class="section-label">Display Mode</span>
+            </div>
+            <div class="segmented-control" role="tablist" aria-label="Emoticon display mode">
+              <div id="segmented-thumb" class="segmented-thumb" aria-hidden="true"></div>
+              <button
+                type="button"
+                class="segmented-option"
+                data-mode="single"
+                role="tab"
+                aria-selected="true"
+              >
+                Single Emoticon
+              </button>
+              <button
+                type="button"
+                class="segmented-option"
+                data-mode="pips"
+                role="tab"
+                aria-selected="false"
+              >
+                Pip Layout
+              </button>
+            </div>
+          </section>
+
+          <!-- Section 3: Emoticons & Face Assignment -->
+          <section class="drawer-section">
+            <div class="section-header">
+              <span class="section-label">Emoticons</span>
+              <div class="section-actions">
+                <button
+                  id="add-emoticon-btn"
+                  type="button"
+                  class="ghost-action-btn"
+                  title="Import custom sticker images from your device"
+                >
+                  + Add
+                </button>
+                <button
+                  id="shuffle-btn"
+                  type="button"
+                  class="ghost-action-btn"
+                  title="Assign random emoticons to all 6 faces"
+                >
+                  Shuffle
+                </button>
+              </div>
+            </div>
+            <input
+              id="add-emoticon-input"
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              aria-label="Import custom emoticon images"
+            />
+
+            <div id="face-tabs" class="face-tabs" role="tablist" aria-label="Target die face"></div>
+            <div id="emoticon-grid" class="emoticon-grid" role="listbox" aria-label="Available emoticons"></div>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <!--INLINE_EMOTICONS-->
+    <!--INLINE_SCRIPT-->
+  </body>
+</html>
