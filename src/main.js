@@ -3,7 +3,7 @@ import { loadEmoticonLibrary } from './emoticons.js';
 import { getPresetById } from './presets.js';
 import { DiceScene } from './scene/DiceScene.js';
 import { SoundEngine } from './audio/soundEngine.js';
-import { hapticImpact, hapticRoll, hapticSettle, hapticTick } from './audio/haptics.js';
+import { hapticImpact, hapticRoll, hapticSettle, hapticTick, setHapticsEnabled } from './audio/haptics.js';
 import { GlassUI } from './ui/GlassUI.js';
 
 const STORAGE_KEY = 'studio3dDice.v1';
@@ -34,6 +34,7 @@ function buildInitialState(emoticons) {
   let presetId = 'porcelain';
   let displayMode = 'single';
   let muted = false;
+  let hapticsEnabled = true;
 
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -44,6 +45,7 @@ function buildInitialState(emoticons) {
         displayMode = saved.displayMode;
       }
       if (typeof saved.muted === 'boolean') muted = saved.muted;
+      if (typeof saved.hapticsEnabled === 'boolean') hapticsEnabled = saved.hapticsEnabled;
 
       if (saved.singleFaces) {
         for (let f = 1; f <= 6; f++) {
@@ -62,7 +64,7 @@ function buildInitialState(emoticons) {
     // Ignore storage read errors
   }
 
-  return { presetId, displayMode, singleFaces, pipFaces, muted };
+  return { presetId, displayMode, singleFaces, pipFaces, muted, hapticsEnabled };
 }
 
 function saveState(serializable) {
@@ -80,6 +82,7 @@ async function bootstrap() {
 
   const sound = new SoundEngine();
   sound.setMuted(initialState.muted);
+  setHapticsEnabled(initialState.hapticsEnabled);
 
   let ui;
 
@@ -121,6 +124,10 @@ async function bootstrap() {
     },
     onMuteToggle: (muted) => {
       sound.setMuted(muted);
+      saveState(ui.getSerializableState());
+    },
+    onHapticsToggle: (enabled) => {
+      setHapticsEnabled(enabled);
       saveState(ui.getSerializableState());
     },
     onUiInteract: () => {

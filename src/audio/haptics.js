@@ -1,4 +1,22 @@
+let hapticsEnabled = true;
+
+export function setHapticsEnabled(enabled) {
+  hapticsEnabled = Boolean(enabled);
+  if (!hapticsEnabled && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(0);
+    } catch {
+      // Ignore platforms that disallow vibrate without gesture
+    }
+  }
+}
+
+export function isHapticsEnabled() {
+  return hapticsEnabled;
+}
+
 function pulse(pattern) {
+  if (!hapticsEnabled) return;
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     try {
       navigator.vibrate(pattern);

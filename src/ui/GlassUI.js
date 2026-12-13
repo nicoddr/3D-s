@@ -18,6 +18,7 @@ export class GlassUI {
     onPreviewFace,
     onDrawerToggle,
     onMuteToggle,
+    onHapticsToggle,
     onUiInteract,
   }) {
     this.emoticons = emoticons;
@@ -27,6 +28,7 @@ export class GlassUI {
       singleFaces: new Map(initialState.singleFaces),
       pipFaces: new Map(initialState.pipFaces),
       muted: Boolean(initialState.muted),
+      hapticsEnabled: initialState.hapticsEnabled !== false,
     };
 
     this.callbacks = {
@@ -35,6 +37,7 @@ export class GlassUI {
       onPreviewFace,
       onDrawerToggle,
       onMuteToggle,
+      onHapticsToggle,
       onUiInteract,
     };
 
@@ -49,6 +52,7 @@ export class GlassUI {
     this.#renderEmoticonGrid();
     this.#syncSegmentedMode();
     this.#syncMuteButton();
+    this.#syncHapticsSwitch();
     this.setResult(6, false);
     this.#attachEvents();
   }
@@ -79,6 +83,7 @@ export class GlassUI {
     this.shuffleBtn = document.getElementById('shuffle-btn');
     this.addEmoticonBtn = document.getElementById('add-emoticon-btn');
     this.addEmoticonInput = document.getElementById('add-emoticon-input');
+    this.hapticsSwitch = document.getElementById('haptics-switch');
   }
 
   #attachEvents() {
@@ -144,6 +149,13 @@ export class GlassUI {
       this.#assignEmoticon(added[0].id);
     });
 
+    this.hapticsSwitch?.addEventListener('click', () => {
+      this.state.hapticsEnabled = !this.state.hapticsEnabled;
+      this.#syncHapticsSwitch();
+      this.callbacks.onHapticsToggle?.(this.state.hapticsEnabled);
+      this.callbacks.onUiInteract?.();
+    });
+
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space' && !e.repeat) {
         const tag = document.activeElement?.tagName;
@@ -183,6 +195,7 @@ export class GlassUI {
       singleFaces: mapToObj(this.state.singleFaces),
       pipFaces: mapToObj(this.state.pipFaces),
       muted: this.state.muted,
+      hapticsEnabled: this.state.hapticsEnabled,
     };
   }
 
@@ -229,6 +242,11 @@ export class GlassUI {
     this.muteBtn.setAttribute('title', label);
     this.muteIconOn.hidden = this.state.muted;
     this.muteIconOff.hidden = !this.state.muted;
+  }
+
+  #syncHapticsSwitch() {
+    if (!this.hapticsSwitch) return;
+    this.hapticsSwitch.setAttribute('aria-checked', String(this.state.hapticsEnabled));
   }
 
   #syncSegmentedMode() {

@@ -153,6 +153,10 @@ export class StudioFloor {
   }
 
   update(diePos, renderer, mainCamera, orbitTarget, dieMesh, isTransmissive = false) {
+    // Keep shadow catcher & floor reflection centered beneath the die anywhere on the floor
+    this.shadowPlane.position.set(diePos.x, 0.001, diePos.z);
+    this.reflectionPlane.position.set(diePos.x, 0.0005, diePos.z);
+
     // Contact AO shadow follows die XZ and tightens near floor
     const heightAboveFloor = Math.max(0, diePos.y - 1.0);
     const scale = 1.0 + heightAboveFloor * 0.22;

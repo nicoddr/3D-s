@@ -92,6 +92,7 @@ export class DiceScene {
     this.keyLight.shadow.bias = -0.00035;
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
+    this.scene.add(this.keyLight.target);
 
     this.fillLight = new THREE.DirectionalLight('#EBF3FF', 0.65);
     this.fillLight.position.set(6.0, 5.5, 4.0);
@@ -160,14 +161,6 @@ export class DiceScene {
     floorBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
     this.world.addBody(floorBody);
 
-    // 4 Invisible soft arena walls (positions updated on resize)
-    this.wallBodies = {
-      posX: this.#createWall(floorPhysMat, [0, -Math.PI / 2, 0]),
-      negX: this.#createWall(floorPhysMat, [0, Math.PI / 2, 0]),
-      posZ: this.#createWall(floorPhysMat, [0, Math.PI, 0]),
-      negZ: this.#createWall(floorPhysMat, [0, 0, 0]),
-    };
-
     const half = DIE_SIZE * 0.5;
     this.dieBody = new CANNON.Body({
       mass: 1.5,
@@ -196,14 +189,6 @@ export class DiceScene {
       }
       this.onImpact?.(intensity, this.state.preset.audioProfile);
     });
-  }
-
-  #createWall(material, euler) {
-    const body = new CANNON.Body({ mass: 0, material });
-    body.addShape(new CANNON.Plane());
-    body.quaternion.setFromEuler(euler[0], euler[1], euler[2]);
-    this.world.addBody(body);
-    return body;
   }
 
   #initControlsAndEvents() {
@@ -326,14 +311,6 @@ export class DiceScene {
     if (!this.isRolling) {
       this.#applyHeroFramingImmediate();
     }
-
-    // Update arena bounds based on viewport aspect so die stays comfortably framed
-    const arenaX = THREE.MathUtils.clamp(aspect * 2.1, 1.85, 3.6);
-    const arenaZ = THREE.MathUtils.clamp(2.4, 2.0, 3.2);
-    this.wallBodies.posX.position.set(arenaX, 0, 0);
-    this.wallBodies.negX.position.set(-arenaX, 0, 0);
-    this.wallBodies.posZ.position.set(0, 0, arenaZ);
-    this.wallBodies.negZ.position.set(0, 0, -arenaZ);
   }
 
   applyConfiguration({ presetId, displayMode, faceEmoticons }) {
@@ -406,7 +383,7 @@ export class DiceScene {
       startQuat: this.dieMesh.quaternion.clone(),
       endQuat: targetQuat,
       startPos: this.dieMesh.position.clone(),
-      endPos: new THREE.Vector3(0, DIE_SIZE * 0.5, 0),
+      endPos: new THREE.Vector3(this.dieMesh.position.x, DIE_SIZE * 0.5, this.dieMesh.position.z),
       age: 0,
       duration: 0.42,
     };
@@ -424,17 +401,14 @@ export class DiceScene {
     this.controls.enabled = false;
 
     const b = this.dieBody;
-    // Gently pull starting position toward center if near arena edge
-    b.position.x = THREE.MathUtils.clamp(b.position.x, -1.4, 1.4);
-    b.position.z = THREE.MathUtils.clamp(b.position.z, -1.4, 1.4);
     b.position.y = Math.max(b.position.y, DIE_SIZE * 0.5 + 0.08);
 
     const randSigned = (min, max) => (Math.random() < 0.5 ? -1 : 1) * (min + Math.random() * (max - min));
 
     b.velocity.set(
-      -b.position.x * 1.4 + (Math.random() - 0.5) * 3.4,
-      11.8 + Math.random() * 2.8,
-      -b.position.z * 1.4 + (Math.random() - 0.5) * 3.4,
+      -b.position.x * 1.15 + (Math.random() - 0.5) * 3.8,
+      11.5 + Math.random() * 2.6,
+      -b.position.z * 1.15 + (Math.random() - 0.5) * 3.8,
     );
     b.angularVelocity.set(randSigned(11, 18), randSigned(10, 17), randSigned(11, 18));
     b.wakeUp();
@@ -456,14 +430,14 @@ export class DiceScene {
         bestFace = entry.faceNumber;
       }
     }
-    return bestFace;
+    return { faceNumber: bestFace, dot: bestDot };
   }
 
   #finishRoll() {
     this.isRolling = false;
     this.controls.enabled = true;
 
-    const winningFace = this.#detectTopFace();
+    const { faceNumber: winningFace } = this.#detectTopFace();
     this.currentTopFace = winningFace;
 
     // Snap cleanly onto the floor plane preserving yaw
@@ -517,12 +491,12 @@ export class DiceScene {
         this.dieBody.quaternion.w,
       );
 
-      // Gentle live camera follow while rolling
+      // Gentle live camera follow while rolling freely across the studio floor
       const { baseDist, dir, targetOffsetX, targetOffsetY } = this.#computeHeroFraming();
       const followTarget = new THREE.Vector3(
-        this.dieMesh.position.x * 0.65 + targetOffsetX,
+        this.dieMesh.position.x * 0.85 + targetOffsetX,
         THREE.MathUtils.lerp(targetOffsetY, Math.max(targetOffsetY, this.dieMesh.position.y * 0.45), 0.5),
-        this.dieMesh.position.z * 0.65,
+        this.dieMesh.position.z * 0.85,
       );
       const followCamPos = followTarget.clone().addScaledVector(dir, baseDist + 0.45);
       this.controls.target.lerp(followTarget, 1 - Math.exp(-5.5 * dt));
@@ -538,7 +512,17 @@ export class DiceScene {
         angSpeed < 0.16 &&
         this.dieBody.position.y < DIE_SIZE * 0.5 + 0.24
       ) {
-        this.settleTimer += dt;
+        const { dot } = this.#detectTopFace();
+        if (this.rollElapsed > 1.8 && dot < 0.96) {
+          this.dieBody.angularVelocity.set(
+            (Math.random() < 0.5 ? -1 : 1) * 1.4,
+            0,
+            (Math.random() < 0.5 ? -1 : 1) * 1.4,
+          );
+          this.settleTimer = 0;
+        } else {
+          this.settleTimer += dt;
+        }
       } else {
         this.settleTimer = 0;
       }
@@ -590,6 +574,10 @@ export class DiceScene {
     );
     const angSpeed = this.dieBody.angularVelocity.length();
     this.effects.update(dt, this.isRolling, this.dieMesh.position, this.dieMesh.quaternion, velVec, angSpeed);
+
+    // Keep shadow frustum centered on the die anywhere on the infinite floor
+    this.keyLight.target.position.set(this.dieMesh.position.x, 0, this.dieMesh.position.z);
+    this.keyLight.position.set(this.dieMesh.position.x - 5.5, 10.5, this.dieMesh.position.z + 4.5);
 
     // Update studio contact AO + glossy floor reflection
     this.studioFloor.update(
